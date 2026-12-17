@@ -1,5 +1,5 @@
-const CACHE = "xvid-v4";
-const SHELL = ["./", "./index.html", "./feed.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
+const CACHE = "xvid-v5";
+const SHELL = ["./", "./index.html", "./feed.html", "./x-save.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
