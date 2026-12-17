@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>내 X에서 꾹 눌러 저장</title>
+<meta name="description" content="X에 로그인한 그대로 내 피드를 보다가 영상을 꾹 누르면 저장">
+<meta name="theme-color" content="#0B0D10">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" crossorigin>
+<style>
+:root { --canvas:#0B0D10; --surface:#141920; --surface-2:#1C232D; --line:#2A3340; --ink:#EDF1F6; --muted:#9AA6B5; --accent:#1D9BF0; --accent-ink:#04121D; --ok:#7EE2A8;
+  --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--canvas); color:var(--ink); font-family:var(--font); font-size:16px; line-height:1.55; -webkit-text-size-adjust:100%; }
+.wrap { max-width:520px; margin:0 auto; padding:calc(18px + env(safe-area-inset-top)) 20px calc(36px + env(safe-area-inset-bottom)); }
+.top { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+.back { width:44px; height:44px; border-radius:13px; background:var(--surface-2); display:grid; place-items:center; color:var(--ink); flex:none; }
+.back svg { width:22px; height:22px; }
+h1 { font-size:21px; margin:0; line-height:1.3; letter-spacing:-0.01em; }
+.sub { margin:2px 0 0; color:var(--muted); font-size:13.5px; }
+.lead { background:var(--surface); border-radius:22px; padding:18px 20px; margin-bottom:14px; }
+.lead p { margin:0; font-size:15px; }
+.lead p + p { margin-top:8px; color:var(--muted); font-size:14px; }
+.tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; background:var(--surface); padding:5px; border-radius:14px; margin:18px 0 12px; }
+.tabs button { min-height:44px; border:0; border-radius:10px; background:transparent; color:var(--muted); font:inherit; font-weight:700; font-size:15px; cursor:pointer; }
+.tabs button[aria-selected="true"] { background:var(--surface-2); color:var(--ink); }
+ol.steps { list-style:none; counter-reset:s; margin:0; padding:0; }
+ol.steps > li { counter-increment:s; position:relative; padding:14px 0 14px 46px; border-bottom:1px solid var(--line); }
+ol.steps > li:last-child { border-bottom:0; }
+ol.steps > li::before { content:counter(s); position:absolute; left:0; top:13px; width:30px; height:30px; border-radius:50%; background:var(--surface-2); display:grid; place-items:center; font-weight:700; font-size:14px; color:var(--accent); }
+.steps strong { font-weight:700; }
+.steps p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+.btn { display:flex; align-items:center; justify-content:center; gap:8px; min-height:52px; margin-top:10px; padding:0 18px; border-radius:12px; background:var(--accent); color:var(--accent-ink); font-weight:700; font-size:16px; text-decoration:none; }
+.btn.ghost { background:var(--surface-2); color:var(--ink); }
+.btn svg { width:19px; height:19px; }
+.use { background:var(--surface); border-radius:22px; padding:18px 20px; margin-top:18px; }
+.use h2 { font-size:16px; margin:0 0 8px; }
+.use ul { margin:0; padding-left:18px; color:var(--muted); font-size:14px; }
+.use li { margin:5px 0; }
+.use li strong { color:var(--ink); }
+.small { color:var(--muted); font-size:12.5px; margin:16px 2px 0; }
+a:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+[hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="back" href="./feed.html" aria-label="피드로 돌아가기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <div>
+      <h1>내 X에서 꾹 눌러 저장</h1>
+      <p class="sub">로그인한 내 피드 그대로, 영상만 꾹 누르면 저장</p>
+    </div>
+  </header>
+
+  <section class="lead">
+    <p>X 앱 대신 <strong>휴대폰 브라우저에서 x.com에 로그인</strong>해서 써요. 같은 계정이라 추천 피드, 영상 화면, 알고리즘이 X 앱과 똑같이 굴러가요.</p>
+    <p>브라우저에 작은 추가 기능 하나만 깔면, 피드든 영상 화면이든 영상을 0.5초 꾹 누를 때 바로 저장돼요.</p>
+  </section>
+
+  <div class="tabs" role="tablist" aria-label="휴대폰 종류">
+    <button role="tab" id="tab-ios" aria-controls="pane-ios" aria-selected="true" type="button">아이폰</button>
+    <button role="tab" id="tab-and" aria-controls="pane-and" aria-selected="false" type="button">안드로이드</button>
+  </div>
+
+  <section id="pane-ios" role="tabpanel" aria-labelledby="tab-ios">
+    <ol class="steps">
+      <li><strong>Userscripts 앱 설치</strong> (무료)
+        <p>App Store에서 "Userscripts"를 받으세요. Safari에 추가 기능을 붙이는 앱이에요.</p>
+        <a class="btn ghost" href="https://apps.apple.com/app/userscripts/id1463298887" target="_blank" rel="noopener">App Store에서 열기</a>
+      </li>
+      <li><strong>Safari에서 켜기</strong>
+        <p>설정 → 앱 → Safari → 확장 프로그램 → Userscripts를 켜고, "모든 웹사이트"를 허용으로 바꿔요.</p>
+      </li>
+      <li><strong>저장 기능 설치</strong>
+        <p>이 페이지를 Safari로 연 상태에서 아래 버튼을 누르고, 주소창의 퍼즐 아이콘 → Userscripts → 설치를 눌러요.</p>
+        <a class="btn" href="./x-save.user.js"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>X 꾹 눌러 저장 설치</a>
+      </li>
+      <li><strong>Safari에서 x.com 로그인</strong>
+        <p>홈 화면 바로가기 말고 Safari 탭에서 써야 추가 기능이 돌아가요. 저장한 영상은 파일 앱 → 다운로드에 들어가요.</p>
+        <a class="btn ghost" href="https://x.com/home" target="_blank" rel="noopener">x.com 열기</a>
+      </li>
+    </ol>
+  </section>
+
+  <section id="pane-and" role="tabpanel" aria-labelledby="tab-and" hidden>
+    <ol class="steps">
+      <li><strong>Firefox 설치</strong>
+        <p>안드로이드 Chrome은 추가 기능을 못 붙여서 Firefox를 써요.</p>
+        <a class="btn ghost" href="https://play.google.com/store/apps/details?id=org.mozilla.firefox" target="_blank" rel="noopener">Play 스토어에서 열기</a>
+      </li>
+      <li><strong>Tampermonkey 추가</strong>
+        <p>Firefox 메뉴 → 부가 기능 → Tampermonkey를 찾아 추가해요.</p>
+        <a class="btn ghost" href="https://addons.mozilla.org/android/addon/tampermonkey/" target="_blank" rel="noopener">Tampermonkey 페이지</a>
+      </li>
+      <li><strong>저장 기능 설치</strong>
+        <p>이 페이지를 Firefox로 열고 아래 버튼을 누르면 Tampermonkey 설치 화면이 떠요. "설치"를 누르세요.</p>
+        <a class="btn" href="./x-save.user.js"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>X 꾹 눌러 저장 설치</a>
+      </li>
+      <li><strong>Firefox에서 x.com 로그인</strong>
+        <p>X 앱으로 넘어가지 않게, 링크를 눌렀을 때 "앱에서 열기"가 뜨면 브라우저에 머무르기를 고르세요. 저장한 영상은 다운로드 폴더에 들어가요.</p>
+        <a class="btn ghost" href="https://x.com/home" target="_blank" rel="noopener">x.com 열기</a>
+      </li>
+    </ol>
+  </section>
+
+  <section class="use">
+    <h2>쓰는 법</h2>
+    <ul>
+      <li><strong>평소처럼</strong> 추천 피드를 내리다가 영상을 눌러 영상 화면으로 들어가요.</li>
+      <li>마음에 드는 영상에서 <strong>화면을 꾹</strong> 누르면 파란 원이 차고 최고 화질로 저장돼요.</li>
+      <li>원하는 게 안 나오면 뒤로 가서 피드로 나가면 돼요. 저장 기능은 X 화면을 바꾸지 않아요.</li>
+    </ul>
+  </section>
+
+  <p class="small">이 기능은 x.com 화면에서만 돌아가요. 로그인 정보는 브라우저와 X 사이에만 있고, 이 사이트로 보내지 않아요.</p>
+</div>
+<script>
+(function () {
+  var tabs = [document.getElementById("tab-ios"), document.getElementById("tab-and")];
+  function pick(i) {
+    tabs.forEach(function (t, j) {
+      t.setAttribute("aria-selected", i === j ? "true" : "false");
+      document.getElementById(t.getAttribute("aria-controls")).hidden = i !== j;
+    });
+  }
+  tabs.forEach(function (t, i) { t.addEventListener("click", function () { pick(i); }); });
+  if (/Android/i.test(navigator.userAgent)) pick(1);
+})();
+</script>
+</body>
+</html>
