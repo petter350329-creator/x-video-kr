@@ -1,5 +1,5 @@
-const CACHE = "xvid-v3";
-const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
+const CACHE = "xvid-v4";
+const SHELL = ["./", "./index.html", "./feed.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -23,12 +23,15 @@ self.addEventListener("fetch", (event) => {
 
   // Pages (including ?text= shared links) go to the network first so updates show at once.
   if (req.mode === "navigate") {
+    const page = /\/feed\.html$/.test(url.pathname) ? "./feed.html" : "./index.html";
     event.respondWith(
       fetch(req).then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((cache) => cache.put("./index.html", copy));
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put(page, copy));
+        }
         return res;
-      }).catch(() => caches.match("./index.html"))
+      }).catch(() => caches.match(page))
     );
     return;
   }
