@@ -385,6 +385,7 @@ button:focus:not(:focus-visible) { outline: none; }
   var autoDownloadRequested = false;
   var timer = null;
 
+  var objectUrls = [];
   var ICON_DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>';
 
   function extractTweetId(value) {
@@ -583,7 +584,7 @@ button:focus:not(:focus-visible) { outline: none; }
     return (mb < 10 ? mb.toFixed(1) : Math.round(mb)) + " MB";
   }
 
-  function startDownload(media, url, btn, statusEl, fileName, triggerEl) {
+  function startDownload(media, url, btn, statusEl, fileName, onReady) {
     if (!url) return;
     if (btn) { btn.disabled = true; btn.textContent = "저장 중…"; }
     setStatus(statusEl, "영상을 받는 중이에요…");
@@ -610,6 +611,8 @@ button:focus:not(:focus-visible) { outline: none; }
       var type = media.kind === "photo" ? (/\.png(\?|$)/i.test(url) ? "image/png" : "image/jpeg") : "video/mp4";
       var finalBlob = blob.type && blob.type.indexOf("octet") === -1 ? blob : new Blob([blob], { type: type });
       var objectUrl = URL.createObjectURL(finalBlob);
+      objectUrls.push(objectUrl);
+      if (onReady) { try { onReady(objectUrl); } catch (e) {} }
       var a = document.createElement("a");
       a.href = objectUrl;
       a.download = fileName;
@@ -618,7 +621,6 @@ button:focus:not(:focus-visible) { outline: none; }
       document.body.appendChild(a);
       a.click();
       setTimeout(function () { a.remove(); }, 1500);
-      setTimeout(function () { URL.revokeObjectURL(objectUrl); }, 120000);
       if (btn) { btn.disabled = false; btn.innerHTML = ICON_DOWN + (media.kind === "photo" ? " 사진 저장" : " 영상 저장"); }
       var label = media.kind === "photo" ? "사진" : "영상";
       setStatus(statusEl, label + " 저장을 시작했어요. 안 보이면", "ok", { href: objectUrl, label: "여기를 눌러 저장", download: fileName });
@@ -685,10 +687,16 @@ button:focus:not(:focus-visible) { outline: none; }
         video.controls = true;
         video.playsInline = true;
         video.preload = "metadata";
-        video.referrerPolicy = "no-referrer";
         video.setAttribute("playsinline", "");
-        video.src = media.url;
-        if (media.poster) video.poster = media.poster;
+        video.hidden = true;
+        var poster = null;
+        if (media.poster) {
+          poster = document.createElement("img");
+          poster.src = media.poster;
+          poster.alt = "영상 미리보기";
+          poster.referrerPolicy = "no-referrer";
+          frame.appendChild(poster);
+        }
         frame.appendChild(video);
         if (media.duration) {
           var badge = document.createElement("span");
@@ -734,7 +742,10 @@ button:focus:not(:focus-visible) { outline: none; }
       var run = function () {
         var url = select ? select.value : media.url;
         var fileName = buildFilename(tweet, media, url, index);
-        startDownload(media, url, btn, status, fileName);
+        startDownload(media, url, btn, status, fileName, function (objectUrl) {
+          if (poster) poster.hidden = true;
+          if (video) { video.src = objectUrl; video.hidden = false; }
+        });
       };
       btn.addEventListener("click", run);
       ctl.appendChild(btn);
@@ -758,6 +769,10 @@ button:focus:not(:focus-visible) { outline: none; }
     }
     if (controller) { try { controller.abort(); } catch (e) {} }
     controller = new AbortController();
+    if (objectUrls.length) {
+      objectUrls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) {} });
+      objectUrls = [];
+    }
     currentId = id;
     renderSkeleton();
     requestFresh(id).then(function (tweet) {
