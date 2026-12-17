@@ -1,0 +1,872 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>X 비디오 받기</title>
+<meta name="description" content="X(트위터) 링크를 붙여넣으면 영상을 한 번에 저장하는 도구">
+<meta name="theme-color" content="#0B0D10">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="X 비디오">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://api.fxtwitter.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" crossorigin>
+<style>
+:root {
+  --canvas: #0B0D10;
+  --surface: #141920;
+  --surface-2: #1C232D;
+  --line: #2A3340;
+  --ink: #EDF1F6;
+  --muted: #9AA6B5;
+  --accent: #1D9BF0;
+  --accent-ink: #04121D;
+  --danger: #FF8A8A;
+  --r-panel: 22px;
+  --r-ctl: 12px;
+  --pad: 20px;
+  --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.5;
+  min-height: 100dvh;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+.wrap {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: calc(18px + env(safe-area-inset-top)) var(--pad) 32px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: var(--surface-2);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.mark svg { width: 24px; height: 24px; display: block; }
+.top h1 { font-size: 21px; font-weight: 700; letter-spacing: -0.01em; margin: 0; line-height: 1.25; }
+.top .sub { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
+.install {
+  margin-left: auto;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  border-radius: var(--r-ctl);
+  min-height: 44px;
+  padding: 0 14px;
+  font-weight: 600;
+  font-size: 14px;
+  flex: none;
+}
+
+.panel {
+  background: var(--surface);
+  border-radius: var(--r-panel);
+  padding: var(--pad);
+}
+.panel > label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.field {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.field input {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  padding: 0 14px;
+  border-radius: var(--r-ctl);
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+  outline: none;
+  font-size: 16px;
+  line-height: 1.2;
+}
+.field input::placeholder { color: #6F7B8A; }
+.field input:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.paste {
+  flex: none;
+  height: 52px;
+  padding: 0 14px;
+  border-radius: var(--r-ctl);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 54px;
+  margin-top: 12px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 16.5px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+.primary:active { transform: scale(0.985); }
+.primary:disabled { opacity: 0.55; cursor: default; transform: none; }
+.primary svg { width: 19px; height: 19px; flex: none; }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button:focus:not(:focus-visible) { outline: none; }
+
+.hint {
+  margin: 12px 2px 0;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+#result { margin-top: 16px; }
+.card {
+  background: var(--surface);
+  border-radius: var(--r-panel);
+  overflow: hidden;
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px var(--pad) 0;
+}
+.avatar {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-2);
+  flex: none;
+}
+.who { min-width: 0; }
+.who strong { display: block; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who span { display: block; font-size: 13.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-text {
+  margin: 10px var(--pad) 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.media { margin-top: 14px; }
+.media-frame {
+  position: relative;
+  background: #000;
+  aspect-ratio: 16 / 9;
+}
+.media-frame video, .media-frame img {
+  width: 100%; height: 100%;
+  display: block;
+  object-fit: contain;
+  background: #000;
+}
+.media-frame.photo { aspect-ratio: auto; background: var(--canvas); }
+.media-frame.photo img { height: auto; max-height: 70vh; object-fit: contain; }
+.badge {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  background: rgba(0,0,0,0.72);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 8px;
+}
+.media-ctl {
+  padding: 14px var(--pad) 18px;
+}
+.row-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.row-select label { font-size: 13px; color: var(--muted); flex: none; }
+.row-select select {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: var(--r-ctl);
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 14.5px;
+}
+.save {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 50px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 15.5px;
+  font-weight: 700;
+}
+.save.main {
+  border: 0;
+  background: var(--accent);
+  color: var(--accent-ink);
+  min-height: 54px;
+  font-size: 16.5px;
+  margin-top: 12px;
+}
+.save:disabled { opacity: 0.6; cursor: default; }
+.save-status {
+  margin: 10px 2px 0;
+  font-size: 13.5px;
+  color: var(--muted);
+  min-height: 20px;
+  line-height: 1.45;
+}
+.save-status.ok { color: #7EE2A8; }
+.save-status.err { color: var(--danger); }
+.save-status a, .hint a { color: var(--accent); font-weight: 600; }
+.media-sep { height: 1px; background: var(--line); margin: 0 var(--pad); }
+
+.skeleton {
+  padding: 16px var(--pad) 20px;
+}
+.sk-row { display: flex; align-items: center; gap: 10px; }
+.sk { background: var(--surface-2); border-radius: 8px; }
+.sk-avatar { width: 40px; height: 40px; border-radius: 50%; flex: none; }
+.sk-line { height: 12px; }
+.sk-video { margin-top: 14px; aspect-ratio: 16/9; border-radius: 0; }
+.sk-anim { animation: pulse 1.2s ease-in-out infinite alternate; }
+@keyframes pulse { from { opacity: 0.55; } to { opacity: 1; } }
+.loading-text { padding: 14px var(--pad) 0; color: var(--muted); font-size: 14px; margin: 0; }
+
+.guide {
+  margin-top: 16px;
+  background: transparent;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.guide summary {
+  list-style: none;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.guide summary::-webkit-details-marker { display: none; }
+.guide summary::after { content: "+"; margin-left: auto; font-size: 17px; font-weight: 400; }
+.guide[open] summary::after { content: "−"; }
+.guide ol { margin: 4px 0 0; padding: 0 0 0 18px; color: var(--muted); font-size: 13.5px; }
+.guide li { margin: 6px 0; }
+.guide h3 { font-size: 13.5px; color: var(--ink); margin: 14px 0 4px; font-weight: 700; }
+.guide p { margin: 0; color: var(--muted); font-size: 13.5px; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#1D9BF0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>
+    </div>
+    <div>
+      <h1>X 비디오 받기</h1>
+      <p class="sub">링크를 넣으면 영상이 바로 저장돼요</p>
+    </div>
+    <button class="install" id="installBtn" type="button" hidden>설치</button>
+  </header>
+
+  <main>
+    <section class="panel" aria-labelledby="linkLabel">
+      <label id="linkLabel" for="linkInput">X 링크</label>
+      <div class="field">
+        <input id="linkInput" type="url" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="x.com/…/status/…">
+        <button class="paste" id="pasteBtn" type="button" aria-label="클립보드에서 붙여넣기">붙여넣기</button>
+      </div>
+      <button class="primary" id="goBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>
+        <span id="goLabel">붙여넣고 받기</span>
+      </button>
+      <p class="hint" id="hint">X 앱에서 링크를 복사한 뒤 <strong>붙여넣고 받기</strong>를 누르면 영상이 저장돼요.</p>
+    </section>
+
+    <section id="result" aria-live="polite" hidden></section>
+
+    <details class="guide" id="guide">
+      <summary>홈 화면에 추가하고 더 빠르게 쓰기</summary>
+      <h3>안드로이드 (Chrome)</h3>
+      <ol>
+        <li>브라우저 메뉴에서 <strong>홈 화면에 추가</strong>(또는 앱 설치)를 누릅니다.</li>
+        <li>X 앱에서 영상 게시물의 <strong>공유</strong> 버튼을 누르고 목록에서 <strong>X 비디오 받기</strong>를 고릅니다.</li>
+        <li>앱이 열리면서 영상이 바로 저장됩니다.</li>
+      </ol>
+      <h3>아이폰 (Safari)</h3>
+      <ol>
+        <li>Safari 공유 버튼에서 <strong>홈 화면에 추가</strong>를 누릅니다.</li>
+        <li>X 앱에서 링크를 복사한 뒤 홈 화면의 <strong>X 비디오</strong> 앱을 열고 <strong>붙여넣고 받기</strong>를 누릅니다.</li>
+        <li>저장된 파일은 <strong>파일</strong> 앱의 다운로드 폴더에 들어갑니다.</li>
+      </ol>
+      <p>화면이 자동으로 저장되지 않으면 표시되는 <strong>여기를 눌러 저장</strong> 링크를 사용하세요.</p>
+    </details>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var input = $("linkInput");
+  var pasteBtn = $("pasteBtn");
+  var goBtn = $("goBtn");
+  var goLabel = $("goLabel");
+  var hint = $("hint");
+  var result = $("result");
+  var installBtn = $("installBtn");
+
+  var currentId = null;
+  var controller = null;
+  var busy = false;
+  var installPrompt = null;
+  var autoDownloadRequested = false;
+  var timer = null;
+
+  var ICON_DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>';
+
+  function extractTweetId(value) {
+    if (!value) return null;
+    var s = String(value);
+    var m = s.match(/(?:x\.com|twitter\.com|mobile\.twitter\.com|mobile\.x\.com|vxtwitter\.com|fxtwitter\.com|fixupx\.com|nitter\.[a-z0-9.-]+)\/(?:[^\s\/?#]+\/){1,2}(?:status|statuses)\/(\d{5,25})/i);
+    if (m) return m[1];
+    m = s.match(/(?:status|statuses)\/(\d{5,25})/i);
+    if (m) return m[1];
+    return null;
+  }
+
+  function setStatus(el, text, cls, link) {
+    el.className = "save-status" + (cls ? " " + cls : "");
+    el.textContent = "";
+    if (text) el.appendChild(document.createTextNode(text + " "));
+    if (link) {
+      var a = document.createElement("a");
+      a.href = link.href;
+      a.textContent = link.label || "여기를 눌러 저장";
+      if (link.download) a.setAttribute("download", link.download);
+      if (link.target) { a.target = link.target; a.rel = "noopener"; }
+      el.appendChild(a);
+    }
+  }
+
+  function formatDuration(sec) {
+    if (!sec && sec !== 0) return "";
+    var m = Math.floor(sec / 60);
+    var s = Math.round(sec % 60);
+    return m + ":" + (s < 10 ? "0" + s : s);
+  }
+
+  function labelForVariant(url, bitrate) {
+    var m = url.match(/\/(\d{2,5})x(\d{2,5})\//);
+    var size = m ? (parseInt(m[2], 10) + "p") : "";
+    var kbps = bitrate ? Math.round(bitrate / 1000) + " kbps" : "";
+    if (size && kbps) return size + " · " + kbps;
+    return size || kbps || "기본 화질";
+  }
+
+  function normalizeVariantList(list, fallbackUrl) {
+    var seen = {};
+    var out = [];
+    (list || []).forEach(function (v) {
+      if (!v || !v.url || seen[v.url]) return;
+      seen[v.url] = true;
+      out.push({ url: v.url, bitrate: v.bitrate || 0, label: labelForVariant(v.url, v.bitrate || 0) });
+    });
+    if (!out.length && fallbackUrl) {
+      out.push({ url: fallbackUrl, bitrate: 0, label: labelForVariant(fallbackUrl, 0) });
+    }
+    out.sort(function (a, b) { return b.bitrate - a.bitrate; });
+    return out;
+  }
+
+  function normalizeFx(j) {
+    var t = j.tweet;
+    var mediaList = (t.media && t.media.all) || [];
+    var media = mediaList.map(function (m) {
+      if (!m) return null;
+      if (m.type === "video" || m.type === "gif") {
+        var vars = m.variants || m.formats || [];
+        var mp4 = vars.filter(function (v) {
+          if (!v) return false;
+          var ct = (v.content_type || "").toLowerCase();
+          var container = (v.container || "").toLowerCase();
+          return ct === "video/mp4" || container === "mp4" || /\.mp4(\?|$)/i.test(v.url || "");
+        });
+        var options = normalizeVariantList(mp4, m.url);
+        if (!options.length) return null;
+        return {
+          kind: m.type === "gif" ? "gif" : "video",
+          options: options,
+          url: options[0].url,
+          poster: m.thumbnail_url || null,
+          duration: m.duration,
+          width: m.width,
+          height: m.height
+        };
+      }
+      if (m.type === "photo" && m.url) {
+        return { kind: "photo", options: [], url: m.url, poster: m.url };
+      }
+      return null;
+    }).filter(Boolean);
+    return {
+      id: t.id,
+      author: {
+        name: (t.author && t.author.name) || "X 사용자",
+        handle: (t.author && t.author.screen_name) || "",
+        avatar: (t.author && t.author.avatar_url) || ""
+      },
+      text: t.text || "",
+      media: media
+    };
+  }
+
+  function normalizeVx(j, id) {
+    var list = j.media_extended || [];
+    var media = list.map(function (m) {
+      if (!m || !m.url) return null;
+      if (m.type === "video" || m.type === "gif") {
+        var options = [{ url: m.url, bitrate: 0, label: "기본 화질" }];
+        return { kind: m.type === "gif" ? "gif" : "video", options: options, url: m.url, poster: m.thumbnail_url || null, duration: m.duration_millis ? m.duration_millis / 1000 : null };
+      }
+      if (m.type === "image" || m.type === "photo") {
+        return { kind: "photo", options: [], url: m.url, poster: m.url };
+      }
+      return null;
+    }).filter(Boolean);
+    return {
+      id: id,
+      author: {
+        name: j.user_name || "X 사용자",
+        handle: j.user_screen_name || "",
+        avatar: j.user_profile_image_url || ""
+      },
+      text: j.text || "",
+      media: media
+    };
+  }
+
+  function requestFresh(id) {
+    return fetch("https://api.fxtwitter.com/status/" + id, { headers: { Accept: "application/json" } })
+      .then(function (r) {
+        if (!r.ok) throw new Error("fx-" + r.status);
+        return r.json();
+      })
+      .then(function (j) {
+        if (!j || !j.tweet || !j.tweet.id) throw new Error("fx-empty");
+        return normalizeFx(j);
+      })
+      .catch(function () {
+        return fetch("https://api.vxtwitter.com/status/" + id)
+          .then(function (r) {
+            if (!r.ok) throw new Error("vx-" + r.status);
+            return r.json();
+          })
+          .then(function (j) {
+            if (!j || !j.tweetID) throw new Error("vx-empty");
+            var n = normalizeVx(j, id);
+            if (!n.media.length) throw new Error("no-media");
+            return n;
+          });
+      });
+  }
+
+  function renderSkeleton() {
+    result.hidden = false;
+    result.innerHTML =
+      '<div class="card" aria-busy="true">' +
+        '<p class="loading-text" role="status">게시물을 불러오는 중…</p>' +
+        '<div class="skeleton">' +
+          '<div class="sk-row"><div class="sk sk-avatar sk-anim"></div><div style="flex:1"><div class="sk sk-line sk-anim" style="width:45%"></div><div class="sk sk-line sk-anim" style="width:28%;margin-top:8px;height:10px"></div></div></div>' +
+          '<div class="sk sk-line sk-anim" style="margin-top:16px;width:86%"></div>' +
+          '<div class="sk sk-line sk-anim" style="margin-top:8px;width:62%"></div>' +
+        '</div>' +
+        '<div class="sk sk-video sk-anim"></div>' +
+      '</div>';
+  }
+
+  function renderError(message) {
+    result.hidden = false;
+    result.innerHTML = "";
+    var card = document.createElement("div");
+    card.className = "card";
+    card.style.padding = "18px 20px";
+    var p = document.createElement("p");
+    p.className = "save-status err";
+    p.style.margin = "0";
+    p.textContent = message;
+    card.appendChild(p);
+    result.appendChild(card);
+  }
+
+  function safeName(s) {
+    return String(s || "x").replace(/[^A-Za-z0-9_\-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "x";
+  }
+
+  function buildFilename(tweet, media, url, index) {
+    var handle = safeName(tweet.author.handle || tweet.author.name || "x");
+    var ext = media.kind === "photo" ? (/\.png(\?|$)/i.test(url) ? "png" : "jpg") : "mp4";
+    var q = "";
+    if (media.kind !== "photo") {
+      var m = url.match(/\/(\d{2,5})x(\d{2,5})\//);
+      if (m) q = "_" + m[2] + "p";
+    }
+    var idx = index > 0 ? "_" + (index + 1) : "";
+    return handle + "_" + tweet.id + idx + q + "." + ext;
+  }
+
+  function formatMB(bytes) {
+    if (!bytes) return "0 MB";
+    var mb = bytes / (1024 * 1024);
+    return (mb < 10 ? mb.toFixed(1) : Math.round(mb)) + " MB";
+  }
+
+  function startDownload(media, url, btn, statusEl, fileName, triggerEl) {
+    if (!url) return;
+    if (btn) { btn.disabled = true; btn.textContent = "저장 중…"; }
+    setStatus(statusEl, "영상을 받는 중이에요…");
+
+    fetch(url).then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      var total = parseInt(res.headers.get("content-length") || "0", 10) || 0;
+      if (!res.body || !res.body.getReader) return res.blob();
+      var reader = res.body.getReader();
+      var chunks = [];
+      var received = 0;
+      function pump() {
+        return reader.read().then(function (r) {
+          if (r.done) return new Blob(chunks, { type: media.kind === "photo" ? "image/jpeg" : "video/mp4" });
+          chunks.push(r.value);
+          received += r.value.length;
+          var text = "받는 중 " + formatMB(received) + (total ? " / " + formatMB(total) : "");
+          setStatus(statusEl, text);
+          return pump();
+        });
+      }
+      return pump();
+    }).then(function (blob) {
+      var type = media.kind === "photo" ? (/\.png(\?|$)/i.test(url) ? "image/png" : "image/jpeg") : "video/mp4";
+      var finalBlob = blob.type && blob.type.indexOf("octet") === -1 ? blob : new Blob([blob], { type: type });
+      var objectUrl = URL.createObjectURL(finalBlob);
+      var a = document.createElement("a");
+      a.href = objectUrl;
+      a.download = fileName;
+      a.rel = "noopener";
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { a.remove(); }, 1500);
+      setTimeout(function () { URL.revokeObjectURL(objectUrl); }, 120000);
+      if (btn) { btn.disabled = false; btn.innerHTML = ICON_DOWN + (media.kind === "photo" ? " 사진 저장" : " 영상 저장"); }
+      var label = media.kind === "photo" ? "사진" : "영상";
+      setStatus(statusEl, label + " 저장을 시작했어요. 안 보이면", "ok", { href: objectUrl, label: "여기를 눌러 저장", download: fileName });
+    }).catch(function () {
+      if (btn) { btn.disabled = false; btn.innerHTML = ICON_DOWN + (media.kind === "photo" ? " 사진 저장" : " 영상 저장"); }
+      setStatus(statusEl, "자동 저장이 막혔어요. 원본을 열어 길게 눌러 저장하세요:", "err", { href: url, label: "원본 열기", target: "_blank" });
+    });
+  }
+
+  function renderTweet(tweet, autoDownload) {
+    result.hidden = false;
+    result.innerHTML = "";
+    if (!tweet.media.length) {
+      renderError("이 게시물에는 저장할 영상이나 사진이 없어요. 미디어가 있는 게시물 링크를 넣어 주세요.");
+      return;
+    }
+    var frag = document.createDocumentFragment();
+    tweet.media.forEach(function (media, index) {
+      var card = document.createElement("article");
+      card.className = "card";
+      if (index > 0) card.style.marginTop = "12px";
+
+      if (index === 0) {
+        var head = document.createElement("div");
+        head.className = "card-head";
+        if (tweet.author.avatar) {
+          var img = document.createElement("img");
+          img.className = "avatar";
+          img.alt = "";
+          img.referrerPolicy = "no-referrer";
+          img.src = tweet.author.avatar;
+          head.appendChild(img);
+        }
+        var who = document.createElement("div");
+        who.className = "who";
+        var strong = document.createElement("strong");
+        strong.textContent = tweet.author.name;
+        var span = document.createElement("span");
+        span.textContent = (tweet.author.handle ? "@" + tweet.author.handle : "") + (tweet.author.handle ? " · " : "") + "X";
+        who.appendChild(strong);
+        who.appendChild(span);
+        head.appendChild(who);
+        card.appendChild(head);
+
+        if (tweet.text) {
+          var pt = document.createElement("p");
+          pt.className = "card-text";
+          pt.textContent = tweet.text;
+          card.appendChild(pt);
+        }
+      }
+
+      var frame = document.createElement("div");
+      frame.className = "media-frame" + (media.kind === "photo" ? " photo" : "");
+      if (media.kind === "photo") {
+        var pimg = document.createElement("img");
+        pimg.src = media.url;
+        pimg.alt = "게시물 사진";
+        pimg.loading = "lazy";
+        pimg.referrerPolicy = "no-referrer";
+        frame.appendChild(pimg);
+      } else {
+        var video = document.createElement("video");
+        video.controls = true;
+        video.playsInline = true;
+        video.preload = "metadata";
+        video.setAttribute("playsinline", "");
+        video.src = media.url;
+        if (media.poster) video.poster = media.poster;
+        frame.appendChild(video);
+        if (media.duration) {
+          var badge = document.createElement("span");
+          badge.className = "badge";
+          badge.textContent = formatDuration(media.duration);
+          frame.appendChild(badge);
+        }
+      }
+      card.appendChild(frame);
+
+      var ctl = document.createElement("div");
+      ctl.className = "media-ctl";
+
+      var select = null;
+      if (media.kind !== "photo" && media.options.length > 1) {
+        var row = document.createElement("div");
+        row.className = "row-select";
+        var lab = document.createElement("label");
+        var selId = "quality-" + index;
+        lab.htmlFor = selId;
+        lab.textContent = "화질";
+        select = document.createElement("select");
+        select.id = selId;
+        media.options.forEach(function (opt, oi) {
+          var o = document.createElement("option");
+          o.value = opt.url;
+          o.textContent = (oi === 0 ? "최고 화질 · " : "") + opt.label;
+          select.appendChild(o);
+        });
+        row.appendChild(lab);
+        row.appendChild(select);
+        ctl.appendChild(row);
+      }
+
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "save" + (tweet.media.length === 1 ? " main" : "");
+      btn.innerHTML = ICON_DOWN + (media.kind === "photo" ? " 사진 저장" : " 영상 저장");
+      var status = document.createElement("p");
+      status.className = "save-status";
+      status.setAttribute("role", "status");
+
+      var run = function () {
+        var url = select ? select.value : media.url;
+        var fileName = buildFilename(tweet, media, url, index);
+        startDownload(media, url, btn, status, fileName);
+      };
+      btn.addEventListener("click", run);
+      ctl.appendChild(btn);
+      ctl.appendChild(status);
+      card.appendChild(ctl);
+      frag.appendChild(card);
+
+      if (autoDownload && index === 0 && media.kind !== "photo") {
+        setTimeout(run, 0);
+      }
+    });
+    result.appendChild(frag);
+  }
+
+  function runFromInput(autoDownload) {
+    var raw = input.value;
+    var id = extractTweetId(raw);
+    if (!id) {
+      renderError("X 링크를 찾지 못했어요. x.com/아이디/status/숫자 형태의 링크를 넣어 주세요.");
+      return;
+    }
+    if (controller) { try { controller.abort(); } catch (e) {} }
+    controller = new AbortController();
+    currentId = id;
+    renderSkeleton();
+    requestFresh(id).then(function (tweet) {
+      if (currentId !== id) return;
+      renderTweet(tweet, !!autoDownload);
+    }).catch(function () {
+      if (currentId !== id) return;
+      renderError("게시물을 불러오지 못했어요. 삭제되었거나 비공개 게시물일 수 있어요.");
+    });
+  }
+
+  var debounceTimer = null;
+  input.addEventListener("input", function () {
+    clearTimeout(debounceTimer);
+    var id = extractTweetId(input.value);
+    if (!id || id === currentId) return;
+    debounceTimer = setTimeout(function () { runFromInput(true); }, 450);
+  });
+
+  input.addEventListener("paste", function () {
+    clearTimeout(debounceTimer);
+    setTimeout(function () {
+      if (extractTweetId(input.value)) runFromInput(true);
+    }, 30);
+  });
+
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      clearTimeout(debounceTimer);
+      runFromInput(true);
+    }
+  });
+
+  function pasteFromClipboard() {
+    if (!navigator.clipboard || !navigator.clipboard.readText) {
+      input.focus();
+      hint.textContent = "입력창을 길게 눌러 링크를 붙여넣어 주세요.";
+      return;
+    }
+    navigator.clipboard.readText().then(function (text) {
+      if (text && extractTweetId(text)) {
+        input.value = text.trim();
+        clearTimeout(debounceTimer);
+        runFromInput(true);
+      } else {
+        input.focus();
+        hint.textContent = text && text.trim()
+          ? "클립보드에 X 링크가 없어요. X에서 링크를 복사한 뒤 다시 눌러 주세요."
+          : "클립보드가 비어 있어요. X에서 링크를 복사한 뒤 다시 눌러 주세요.";
+      }
+    }).catch(function () {
+      input.focus();
+      hint.textContent = "입력창을 길게 눌러 링크를 붙여넣어 주세요.";
+    });
+  }
+
+  pasteBtn.addEventListener("click", pasteFromClipboard);
+
+  goBtn.addEventListener("click", function () {
+    clearTimeout(debounceTimer);
+    var id = extractTweetId(input.value);
+    if (id) {
+      runFromInput(true);
+    } else {
+      pasteFromClipboard();
+    }
+  });
+
+  // Shared link from the Android share sheet, or a ?url= link.
+  function handleIncomingLink() {
+    var params = new URLSearchParams(location.search);
+    var candidates = [params.get("url"), params.get("text"), params.get("title"), params.get("u")];
+    for (var i = 0; i < candidates.length; i++) {
+      var id = extractTweetId(candidates[i]);
+      if (id) {
+        input.value = candidates[i].trim();
+        runFromInput(true);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    installPrompt = e;
+    installBtn.hidden = false;
+  });
+  installBtn.addEventListener("click", function () {
+    if (!installPrompt) { installBtn.hidden = true; return; }
+    installPrompt.prompt();
+    installPrompt.userChoice.then(function () {
+      installPrompt = null;
+      installBtn.hidden = true;
+    });
+  });
+  window.addEventListener("appinstalled", function () {
+    installPrompt = null;
+    installBtn.hidden = true;
+  });
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("./sw.js").catch(function () {});
+    });
+  }
+
+  handleIncomingLink();
+})();
+</script>
+</body>
+</html>
