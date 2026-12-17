@@ -83,6 +83,24 @@ button { cursor: pointer; }
   flex: none;
 }
 
+.feedlink {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--r-ctl);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  flex: none;
+}
+.feedlink svg { width: 17px; height: 17px; }
+.feedlink + .install { margin-left: 0; }
+
 .panel {
   background: var(--surface);
   border-radius: var(--r-panel);
@@ -327,6 +345,7 @@ button:focus:not(:focus-visible) { outline: none; }
       <h1>X 비디오 받기</h1>
       <p class="sub">링크를 넣으면 영상이 바로 저장돼요</p>
     </div>
+    <a class="feedlink" href="./feed.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M10.5 9.5l4 2.5-4 2.5z" fill="currentColor"/></svg>피드</a>
     <button class="install" id="installBtn" type="button" hidden>설치</button>
   </header>
 
