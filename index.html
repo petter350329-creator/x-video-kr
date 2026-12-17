@@ -406,7 +406,7 @@ button:focus:not(:focus-visible) { outline: none; }
       a.href = link.href;
       a.textContent = link.label || "여기를 눌러 저장";
       if (link.download) a.setAttribute("download", link.download);
-      if (link.target) { a.target = link.target; a.rel = "noopener"; }
+      if (link.target) { a.target = link.target; a.rel = "noopener noreferrer"; }
       el.appendChild(a);
     }
   }
@@ -588,7 +588,7 @@ button:focus:not(:focus-visible) { outline: none; }
     if (btn) { btn.disabled = true; btn.textContent = "저장 중…"; }
     setStatus(statusEl, "영상을 받는 중이에요…");
 
-    fetch(url).then(function (res) {
+    fetch(url, { referrerPolicy: "no-referrer" }).then(function (res) {
       if (!res.ok) throw new Error("HTTP " + res.status);
       var total = parseInt(res.headers.get("content-length") || "0", 10) || 0;
       if (!res.body || !res.body.getReader) return res.blob();
@@ -685,6 +685,7 @@ button:focus:not(:focus-visible) { outline: none; }
         video.controls = true;
         video.playsInline = true;
         video.preload = "metadata";
+        video.referrerPolicy = "no-referrer";
         video.setAttribute("playsinline", "");
         video.src = media.url;
         if (media.poster) video.poster = media.poster;
