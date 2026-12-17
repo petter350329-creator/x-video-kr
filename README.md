@@ -1,0 +1,10 @@
+# X 비디오 받기
+
+X(트위터) 게시물 링크를 붙여넣으면 영상이나 사진을 휴대폰에 바로 저장하는 웹 앱입니다.
+
+- 주소: https://petter350329-creator.github.io/x-video-kr/
+- 사용법: X 앱에서 링크를 복사한 뒤 열고 **붙여넣고 받기**를 누릅니다.
+- 안드로이드 Chrome: 홈 화면에 추가하면 X 앱의 공유 메뉴에서 바로 저장할 수 있습니다.
+- 아이폰 Safari: 공유 > 홈 화면에 추가 후 링크를 붙여넣어 사용합니다.
+
+영상 주소는 [fxtwitter API](https://api.fxtwitter.com) 와 [vxtwitter API](https://api.vxtwitter.com) 를 거쳐 가져오며, 파일은 브라우저에서 직접 내려받습니다.
